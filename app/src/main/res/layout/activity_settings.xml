@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: preferred category, which categories to show, and favorite locations. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".SettingsActivity">
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/backButton"
+            style="@style/TerpQueue.IconButton"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_arrow_back" />
+
+        <TextView
+            style="@style/TerpQueue.Text.ScreenTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/settings" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
+
+            <!-- Preferred category -->
+            <TextView
+                style="@style/TerpQueue.Text.Section"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preferred_category" />
+
+            <TextView
+                style="@style/TerpQueue.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/preferred_category_description" />
+
+            <RadioGroup
+                android:id="@+id/preferredCategoryGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:divider="@drawable/divider"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:showDividers="middle">
+
+                <RadioButton
+                    android:id="@+id/preferAll"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_all" />
+
+                <RadioButton
+                    android:id="@+id/preferGyms"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_gyms" />
+
+                <RadioButton
+                    android:id="@+id/preferLibraries"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_libraries" />
+
+                <RadioButton
+                    android:id="@+id/preferPublicSpaces"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_public_spaces" />
+            </RadioGroup>
+
+            <!-- Show categories -->
+            <TextView
+                style="@style/TerpQueue.Text.Section"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/categories" />
+
+            <TextView
+                style="@style/TerpQueue.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/categories_description" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:divider="@drawable/divider"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:showDividers="middle">
+
+                <CheckBox
+                    android:id="@+id/showGymsCheckBox"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_gyms" />
+
+                <CheckBox
+                    android:id="@+id/showLibrariesCheckBox"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_libraries" />
+
+                <CheckBox
+                    android:id="@+id/showPublicSpacesCheckBox"
+                    style="@style/TerpQueue.SettingRow"
+                    android:text="@string/filter_public_spaces" />
+            </LinearLayout>
+
+            <!-- Favorite locations -->
+            <TextView
+                style="@style/TerpQueue.Text.Section"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/favorite_locations" />
+
+            <TextView
+                style="@style/TerpQueue.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/favorites_description" />
+
+            <!-- One CheckBox per location is added in SettingsActivity -->
+            <LinearLayout
+                android:id="@+id/favoriteList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:divider="@drawable/divider"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:showDividers="middle" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

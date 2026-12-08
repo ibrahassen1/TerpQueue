@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- UMD-inspired brand colors -->
+    <color name="umd_red">#E21833</color>
+    <color name="umd_red_dark">#B5112A</color>
+    <color name="umd_red_light">#FDE6E9</color>
+
+    <!-- Neutrals -->
+    <color name="background">#F6F6F7</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_pressed">#EFEFF1</color>
+    <color name="text_primary">#1C1C1E</color>
+    <color name="text_secondary">#6B6B72</color>
+    <color name="divider">#E4E4E7</color>
+    <color name="outline">#D4D4D8</color>
+    <color name="progress_track">#ECECEF</color>
+
+    <!-- Crowd levels -->
+    <color name="crowd_low">#2E9E5B</color>
+    <color name="crowd_moderate">#E39A0B</color>
+    <color name="crowd_high">#D32F2F</color>
+    <color name="crowd_none">#A1A1AA</color>
 </resources>

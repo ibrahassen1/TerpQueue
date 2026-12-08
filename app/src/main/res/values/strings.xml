@@ -1,3 +1,57 @@
 <resources>
     <string name="app_name">TerpQueue</string>
+
+    <!-- Main screen -->
+    <string name="main_subtitle">Live crowd levels across campus</string>
+    <string name="settings">Settings</string>
+    <string name="filter_all">All</string>
+    <string name="filter_gyms">Gyms</string>
+    <string name="filter_libraries">Libraries</string>
+    <string name="filter_public_spaces">Public Spaces</string>
+    <string name="no_locations">No locations to show. Turn on a category in Settings.</string>
+    <string name="favorite">Favorite</string>
+
+    <!-- Crowd levels -->
+    <string name="no_recent_reports">No recent reports</string>
+    <string name="no_level">--</string>
+    <string name="percent_format">%1$d%%</string>
+    <string name="crowd_status">%1$s · %2$s</string>
+    <plurals name="reports_in_last_hour">
+        <item quantity="one">%d report in the last hour</item>
+        <item quantity="other">%d reports in the last hour</item>
+    </plurals>
+    <plurals name="based_on_reports">
+        <item quantity="one">Based on %d report from the last hour</item>
+        <item quantity="other">Based on %d reports from the last hour</item>
+    </plurals>
+
+    <!-- Location screen -->
+    <string name="back">Back</string>
+    <string name="location_title">Location</string>
+    <string name="crowd_estimate">Crowd estimate</string>
+    <string name="be_first_to_report">No recent reports. Be the first to report!</string>
+    <string name="report_crowd_level">Report crowd level</string>
+    <string name="get_directions">Get directions</string>
+    <string name="recent_reports">Recent reports</string>
+    <string name="just_now">Just now</string>
+    <string name="minutes_ago">%d min ago</string>
+    <string name="no_maps_app">No maps app found on this device.</string>
+
+    <!-- Report screen -->
+    <string name="how_crowded">How crowded is it right now?</string>
+    <string name="empty">Empty</string>
+    <string name="packed">Packed</string>
+    <string name="comment_label">Comment (optional)</string>
+    <string name="comment_hint">Lines, open seats, noise level…</string>
+    <string name="submit_report">Submit report</string>
+    <string name="report_submitted">Thanks! Your report was submitted.</string>
+    <string name="report_failed">Could not submit report. Please try again.</string>
+
+    <!-- Settings screen -->
+    <string name="preferred_category">Preferred category</string>
+    <string name="preferred_category_description">The home screen opens with this filter selected.</string>
+    <string name="categories">Show categories</string>
+    <string name="categories_description">Choose which types of places appear on the home screen.</string>
+    <string name="favorite_locations">Favorite locations</string>
+    <string name="favorites_description">Favorites are marked with a star and listed first.</string>
 </resources>

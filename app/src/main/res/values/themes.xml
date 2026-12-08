@@ -1,8 +1,15 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.TerpQueue" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <!-- Light AppCompat theme with UMD red as the main color.
+         colorAccent tints CheckBoxes, RadioButtons, EditText cursors, and the SeekBar thumb. -->
+    <style name="Base.Theme.TerpQueue" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/umd_red</item>
+        <item name="colorPrimaryDark">@color/umd_red_dark</item>
+        <item name="colorAccent">@color/umd_red</item>
+        <item name="colorControlNormal">@color/text_secondary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
     </style>
 
     <style name="Theme.TerpQueue" parent="Base.Theme.TerpQueue" />
