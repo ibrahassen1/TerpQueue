@@ -35,7 +35,7 @@
     <string name="recent_reports">Recent reports</string>
     <string name="just_now">Just now</string>
     <string name="minutes_ago">%d min ago</string>
-    <string name="no_maps_app">No maps app found on this device.</string>
+    <string name="no_maps_app">No app found to show directions.</string>
 
     <!-- Report screen -->
     <string name="how_crowded">How crowded is it right now?</string>
@@ -62,4 +62,8 @@
     <string name="categories_description">Choose which types of places appear on the home screen.</string>
     <string name="favorite_locations">Favorite locations</string>
     <string name="favorites_description">Favorites are marked with a star and listed first.</string>
+
+    <!-- Google AdMob: Google's official TEST ids (never show real ads or earn money) -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_test_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
 </resources>

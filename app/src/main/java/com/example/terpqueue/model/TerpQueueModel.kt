@@ -85,42 +85,42 @@ class TerpQueueModel {
             CampusLocation(
                 "eppley", "Eppley Recreation Center", CATEGORY_GYMS,
                 "Main campus gym with weight rooms, courts, pools, and group fitness studios.",
-                38.9934, -76.9453
+                "Eppley Recreation Center"
             )
         )
         locations.add(
             CampusLocation(
                 "ritchie", "Ritchie Coliseum", CATEGORY_GYMS,
                 "Recreation facility near Route 1 with fitness equipment and open court space.",
-                38.9856, -76.9369
+                "Ritchie Coliseum"
             )
         )
         locations.add(
             CampusLocation(
                 "mckeldin", "McKeldin Library", CATEGORY_LIBRARIES,
                 "Main library on McKeldin Mall with quiet floors, group study rooms, and computers.",
-                38.9860, -76.9451
+                "McKeldin Library"
             )
         )
         locations.add(
             CampusLocation(
                 "stem", "STEM Library", CATEGORY_LIBRARIES,
                 "Science and engineering library with study spaces and technical collections.",
-                38.9888, -76.9390
+                "STEM Library"
             )
         )
         locations.add(
             CampusLocation(
                 "stamp", "STAMP Student Union", CATEGORY_PUBLIC_SPACES,
                 "Student union with dining, lounges, meeting rooms, and study spaces.",
-                38.9880, -76.9446
+                "Adele H. Stamp Student Union"
             )
         )
         locations.add(
             CampusLocation(
                 "esj", "Edward St. John", CATEGORY_PUBLIC_SPACES,
                 "Learning and teaching center with classrooms and open study areas.",
-                38.9870, -76.9416
+                "Edward St. John Learning and Teaching Center"
             )
         )
     }

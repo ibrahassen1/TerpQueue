@@ -43,6 +43,9 @@ dependencies {
     implementation(libs.firebase.database)
     implementation(libs.firebase.auth)
 
+    // Google Mobile Ads (AdMob) - used only with Google's test ids
+    implementation(libs.play.services.ads)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

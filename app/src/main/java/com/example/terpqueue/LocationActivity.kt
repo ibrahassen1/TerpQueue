@@ -176,19 +176,41 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     }
 
     /**
-     * Implicit Intent: we ask Android for "any app that can show this map
-     * location" instead of naming a specific app. If no maps app is installed,
-     * startActivity throws ActivityNotFoundException, so we show a message.
+     * Opens walking directions to this location.
+     *
+     * The address is a Google Maps "directions URL". The destination is the
+     * building's full name plus the campus, encoded so spaces are safe in a URL. Both the Google Maps app
+     * and any web browser understand it, so we can use the same Uri twice:
+     *  1. First we try the Maps app, by calling setPackage() so ONLY that app
+     *     can open the Intent.
+     *  2. If Maps is not installed, startActivity throws
+     *     ActivityNotFoundException. We catch it and send the same Uri without
+     *     a package, so Android opens it in a web browser instead.
      */
     private fun openDirections() {
-        val coordinates: String = location.latitude.toString() + "," + location.longitude
-        val mapAddress: String = "geo:" + coordinates + "?q=" + coordinates +
-                "(" + Uri.encode(location.name) + ")"
-        val mapIntent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(mapAddress))
+        val destination: String = location.mapsName + ", University of Maryland, College Park, MD"
+        val directionsAddress: String = "https://www.google.com/maps/dir/?api=1" +
+                "&destination=" + Uri.encode(destination) + "&travelmode=walking"
+        val directionsUri: Uri = Uri.parse(directionsAddress)
+
+        val mapsIntent: Intent = Intent(Intent.ACTION_VIEW, directionsUri)
+        mapsIntent.setPackage(GOOGLE_MAPS_PACKAGE)
         try {
-            startActivity(mapIntent)
+            startActivity(mapsIntent)
+            return
+        } catch (e: ActivityNotFoundException) {
+            // Google Maps is not installed. Try a web browser below.
+        }
+
+        val browserIntent: Intent = Intent(Intent.ACTION_VIEW, directionsUri)
+        try {
+            startActivity(browserIntent)
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_maps_app, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    companion object {
+        const val GOOGLE_MAPS_PACKAGE: String = "com.google.android.apps.maps"
     }
 }

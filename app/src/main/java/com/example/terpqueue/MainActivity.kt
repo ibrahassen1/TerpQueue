@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -22,6 +23,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.terpqueue.model.CampusLocation
 import com.example.terpqueue.model.TerpQueueModel
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
 
 /**
  * Controller for the home screen.
@@ -39,6 +45,8 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     private lateinit var filterGyms: RadioButton
     private lateinit var filterLibraries: RadioButton
     private lateinit var filterPublicSpaces: RadioButton
+    private lateinit var adContainer: LinearLayout
+    private lateinit var adView: AdView
 
     // Which filter is selected: FILTER_ALL or a category name
     private var selectedFilter: String = TerpQueueModel.FILTER_ALL
@@ -72,6 +80,8 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
         filterGroup.setOnCheckedChangeListener(FilterListener())
 
+        loadBannerAd()
+
         val settingsButton: ImageButton = findViewById(R.id.settingsButton)
         settingsButton.setOnClickListener {
             val settingsIntent: Intent = Intent(this, SettingsActivity::class.java)
@@ -87,6 +97,7 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
      */
     override fun onResume() {
         super.onResume()
+        adView.resume()
         model.setDataListener(this)
         updateFilterButtons()
         showLocations()
@@ -95,7 +106,59 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     /** Stop listening when the screen is hidden, so the Model does not keep this Activity. */
     override fun onPause() {
         super.onPause()
+        adView.pause()
         model.removeDataListener(this)
+    }
+
+    /** The ad must be destroyed with the Activity so it stops using memory and network. */
+    override fun onDestroy() {
+        adView.destroy()
+        super.onDestroy()
+    }
+
+    // ---------------- Google AdMob test banner ----------------
+
+    /**
+     * Starts the Mobile Ads SDK and requests a test banner. The ad stays hidden
+     * until it has loaded, so a failure (e.g. offline) just leaves no ad.
+     */
+    private fun loadBannerAd() {
+        adContainer = findViewById(R.id.adContainer)
+        adView = findViewById(R.id.adView)
+
+        // Google recommends starting the SDK on a background thread because it
+        // does slow setup work. It only needs to happen once per app launch.
+        if (!adsStarted) {
+            adsStarted = true
+            val adsThread: Thread = Thread(AdsStarter(applicationContext))
+            adsThread.start()
+        }
+
+        adView.adListener = BannerListener()
+        val request: AdRequest = AdRequest.Builder().build()
+        adView.loadAd(request)
+    }
+
+    /** Runs on the background thread. */
+    class AdsStarter(private val context: Context) : Runnable {
+
+        override fun run() {
+            MobileAds.initialize(context)
+        }
+    }
+
+    /** AdListener is an abstract class: we override only the methods we need. */
+    inner class BannerListener : AdListener() {
+
+        override fun onAdLoaded() {
+            adContainer.visibility = View.VISIBLE
+        }
+
+        override fun onAdFailedToLoad(error: LoadAdError) {
+            // No ad (offline, no fill, ...). Keep the space hidden; the app works the same.
+            adContainer.visibility = View.GONE
+            Log.w("TerpQueue", "Banner ad failed to load: " + error.message)
+        }
     }
 
     /** Called by the Model when reports change in Firebase or the connection changes. */
@@ -230,6 +293,9 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         const val EXTRA_LOCATION_ID: String = "com.example.terpqueue.LOCATION_ID"
 
         private const val KEY_SELECTED_FILTER: String = "selected_filter"
+
+        // MobileAds.initialize() should only run once while the app is open
+        private var adsStarted: Boolean = false
 
         /**
          * Our app always has a light background, so the status bar and
