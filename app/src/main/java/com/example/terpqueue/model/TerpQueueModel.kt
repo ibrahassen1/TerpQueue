@@ -2,6 +2,18 @@ package com.example.terpqueue.model
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.google.android.gms.tasks.OnCompleteListener
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseException
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
+import com.google.firebase.database.ValueEventListener
 
 /**
  * The Model in our MVC design. It owns all of the app's data:
@@ -10,7 +22,10 @@ import android.content.SharedPreferences
  * Activities (Controllers) never store this data themselves. They ask the
  * Model for it and then put it on screen (the View = our XML layouts).
  *
- * Crowd reports are kept in memory for now (Firebase comes later).
+ * Crowd reports are stored in Firebase Realtime Database under
+ * reports/{locationId}/{reportId}. The Model keeps a copy in the "reports" list,
+ * which a ValueEventListener refreshes every time the database changes.
+ *
  * Settings (favorites and category preferences) are saved with SharedPreferences
  * so they survive closing and reopening the app.
  */
@@ -26,6 +41,29 @@ class TerpQueueModel {
 
     // null means "do not save settings" (used by unit tests)
     private var preferences: SharedPreferences? = null
+
+    // Firebase (all null until connectToFirebase() is called; unit tests never call it)
+    private var database: FirebaseDatabase? = null
+    private var reportsReference: DatabaseReference? = null
+    private var reportsListener: ReportsListener? = null
+    private var signingIn: Boolean = false
+    private var connected: Boolean = false
+    private var reportsLoaded: Boolean = false
+    private var serverTimeOffset: Long = 0
+    private var errorMessage: String = ""
+
+    // The screen currently showing reports (only one screen is visible at a time)
+    private var dataListener: DataListener? = null
+
+    /** Implemented by Activities that want to redraw when the data changes. */
+    interface DataListener {
+        fun onDataChanged()
+    }
+
+    /** Implemented by ReportActivity to find out if a report was saved. */
+    interface SubmitListener {
+        fun onSubmitFinished(result: Int)
+    }
 
     /** Creates a Model that keeps settings in memory only. */
     constructor() {
@@ -153,8 +191,10 @@ class TerpQueueModel {
     // ---------------- Crowd reports ----------------
 
     /**
-     * Saves a new report. Returns false (and saves nothing) if the location
-     * does not exist or the level is outside 0-100.
+     * Adds a report to the in-memory list. Used when loading reports from
+     * Firebase (and by unit tests). Returns false (and adds nothing) if the
+     * location does not exist or the level is outside 0-100.
+     * To send a NEW report to Firebase, use submitReport() instead.
      */
     fun addReport(locationId: String, crowdLevel: Int, comment: String, timestamp: Long): Boolean {
         if (getLocation(locationId) == null) {
@@ -179,7 +219,9 @@ class TerpQueueModel {
 
         for (report in reports) {
             val isThisLocation: Boolean = report.locationId == locationId
-            val isRecent: Boolean = report.timestamp >= oneHourAgo && report.timestamp <= currentTime
+            // No upper limit: the database rules make every timestamp the server's own
+            // time, which can be slightly ahead of this phone's clock for a new report.
+            val isRecent: Boolean = report.timestamp >= oneHourAgo
 
             if (isThisLocation && isRecent) {
                 // Insert the report so the list stays sorted from newest to oldest:
@@ -317,23 +359,272 @@ class TerpQueueModel {
         editor.apply() // saves in the background without blocking the UI
     }
 
-    // ---------------- Temporary sample data ----------------
+    // ---------------- Firebase: connecting ----------------
 
     /**
-     * TEMPORARY: fake reports so the app has something to show before Firebase
-     * is connected. Ritchie only gets an old report and the STEM Library gets
-     * none, so the "No recent reports" state can be demonstrated too.
+     * Connects to Firebase. Safe to call many times: each step only happens
+     * if it has not happened yet, so we never add duplicate listeners.
+     * Called every time an Activity gets the Model.
      */
-    fun loadSampleReports(currentTime: Long) {
-        val minute: Long = 60 * 1000L
-        addReport("eppley", 85, "Weight room is packed", currentTime - 5 * minute)
-        addReport("eppley", 70, "", currentTime - 25 * minute)
-        addReport("eppley", 90, "Waiting for squat racks", currentTime - 50 * minute)
-        addReport("mckeldin", 45, "Plenty of seats on the 4th floor", currentTime - 10 * minute)
-        addReport("mckeldin", 30, "", currentTime - 40 * minute)
-        addReport("stamp", 65, "Food court lines are long", currentTime - 15 * minute)
-        addReport("esj", 20, "Lots of open tables", currentTime - 30 * minute)
-        addReport("ritchie", 50, "", currentTime - 120 * minute)
+    fun connectToFirebase() {
+        if (database == null) {
+            val firebase: FirebaseDatabase = FirebaseDatabase.getInstance(DATABASE_URL)
+            database = firebase
+            reportsReference = firebase.getReference(REPORTS_PATH)
+
+            // ".info/connected" is a special Firebase location that is true
+            // while the app has a connection to the database server
+            val connectedReference: DatabaseReference = firebase.getReference(".info/connected")
+            connectedReference.addValueEventListener(ConnectionListener())
+
+            // ".info/serverTimeOffset" = how far this phone's clock is from the server's
+            val offsetReference: DatabaseReference = firebase.getReference(".info/serverTimeOffset")
+            offsetReference.addValueEventListener(ServerTimeListener())
+        }
+
+        val user: FirebaseUser? = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+            signIn()
+        } else {
+            startReadingReports()
+        }
+    }
+
+    /**
+     * Anonymous sign-in: Firebase gives this phone a random user id without a
+     * login screen. Our database rules only allow signed-in users, so this must
+     * succeed before we can read or write reports. Firebase remembers the user,
+     * so this only runs on the very first launch.
+     */
+    private fun signIn() {
+        if (signingIn) {
+            return
+        }
+        signingIn = true
+        FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener(SignInListener())
+    }
+
+    /** Attaches the reports listener once. */
+    private fun startReadingReports() {
+        val reference: DatabaseReference? = reportsReference
+        if (reference == null || reportsListener != null) {
+            return
+        }
+        val listener: ReportsListener = ReportsListener()
+        reportsListener = listener
+        reference.addValueEventListener(listener)
+    }
+
+    inner class SignInListener : OnCompleteListener<AuthResult> {
+
+        override fun onComplete(task: Task<AuthResult>) {
+            signingIn = false
+            if (task.isSuccessful) {
+                errorMessage = ""
+                startReadingReports()
+            } else {
+                // Usually no internet. ConnectionListener tries again once we are online.
+                errorMessage = "Could not sign in to TerpQueue."
+            }
+            notifyDataChanged()
+        }
+    }
+
+    /** Keeps track of whether we are online. */
+    inner class ConnectionListener : ValueEventListener {
+
+        override fun onDataChange(snapshot: DataSnapshot) {
+            val value: Boolean? = snapshot.getValue(Boolean::class.java)
+            if (value != null && value) {
+                connected = true
+                // If sign-in failed earlier because we were offline, try again now
+                if (FirebaseAuth.getInstance().currentUser == null) {
+                    signIn()
+                }
+            } else {
+                connected = false
+            }
+            notifyDataChanged()
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+            connected = false
+            notifyDataChanged()
+        }
+    }
+
+    /** Keeps serverTimeOffset up to date (Firebase sends it as a number of milliseconds). */
+    inner class ServerTimeListener : ValueEventListener {
+
+        override fun onDataChange(snapshot: DataSnapshot) {
+            val offset: Double? = snapshot.getValue(Double::class.java)
+            if (offset != null) {
+                serverTimeOffset = offset.toLong()
+            }
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+            serverTimeOffset = 0
+        }
+    }
+
+    /**
+     * The current time according to the Firebase server. Report timestamps come
+     * from the server, so we compare them with the server's clock, not the phone's
+     * (a phone's clock can be set wrong).
+     */
+    fun getCurrentTime(): Long {
+        return System.currentTimeMillis() + serverTimeOffset
+    }
+
+    // ---------------- Firebase: reading reports ----------------
+
+    /**
+     * Runs once with all current reports, then again every time any report is
+     * added (by this phone or any other phone). We rebuild our list each time.
+     */
+    inner class ReportsListener : ValueEventListener {
+
+        override fun onDataChange(snapshot: DataSnapshot) {
+            reports.clear()
+
+            // snapshot = "reports", its children = locations, their children = reports
+            for (locationSnapshot in snapshot.children) {
+                for (reportSnapshot in locationSnapshot.children) {
+                    readReport(reportSnapshot)
+                }
+            }
+
+            reportsLoaded = true
+            errorMessage = ""
+            notifyDataChanged()
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+            // Firebase removes a cancelled listener, so allow it to be attached again later
+            reportsListener = null
+            errorMessage = "Could not load reports: " + error.message
+            notifyDataChanged()
+        }
+    }
+
+    /** Reads one report from Firebase and adds it to our list. Bad data is skipped. */
+    private fun readReport(reportSnapshot: DataSnapshot) {
+        try {
+            val locationId: String? = reportSnapshot.child("locationId").getValue(String::class.java)
+            val crowdLevel: Long? = reportSnapshot.child("crowdLevel").getValue(Long::class.java)
+            val comment: String? = reportSnapshot.child("comment").getValue(String::class.java)
+            val timestamp: Long? = reportSnapshot.child("timestamp").getValue(Long::class.java)
+
+            if (locationId != null && crowdLevel != null && timestamp != null) {
+                var commentText: String = ""
+                if (comment != null) {
+                    commentText = comment
+                }
+                addReport(locationId, crowdLevel.toInt(), commentText, timestamp)
+            }
+        } catch (e: DatabaseException) {
+            // A value had the wrong type (e.g. text instead of a number): skip this report
+        }
+    }
+
+    // ---------------- Firebase: writing reports ----------------
+
+    /**
+     * Sends a new report to Firebase. The result (one of the SUBMIT_ constants)
+     * is passed to submitListener only after Firebase confirms the write.
+     */
+    fun submitReport(locationId: String, crowdLevel: Int, comment: String, submitListener: SubmitListener) {
+        if (getLocation(locationId) == null || crowdLevel < MIN_LEVEL || crowdLevel > MAX_LEVEL) {
+            submitListener.onSubmitFinished(SUBMIT_INVALID)
+            return
+        }
+        val trimmedComment: String = comment.trim()
+        if (trimmedComment.length > MAX_COMMENT_LENGTH) {
+            submitListener.onSubmitFinished(SUBMIT_INVALID)
+            return
+        }
+
+        val reference: DatabaseReference? = reportsReference
+        if (reference == null) {
+            submitListener.onSubmitFinished(SUBMIT_NOT_SIGNED_IN)
+            return
+        }
+        val user: FirebaseUser? = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+            submitListener.onSubmitFinished(SUBMIT_NOT_SIGNED_IN)
+            return
+        }
+        if (!connected) {
+            submitListener.onSubmitFinished(SUBMIT_OFFLINE)
+            return
+        }
+
+        // push() creates a new child with a unique, time-ordered id: reports/{locationId}/{reportId}
+        val newReportReference: DatabaseReference = reference.child(locationId).push()
+
+        val values: HashMap<String, Any> = HashMap()
+        values["locationId"] = locationId
+        values["crowdLevel"] = crowdLevel
+        values["comment"] = trimmedComment
+        values["timestamp"] = ServerValue.TIMESTAMP // the server fills in its own clock time
+        values["userId"] = user.uid
+
+        newReportReference.setValue(values).addOnCompleteListener(SubmitCompleteListener(submitListener))
+    }
+
+    /** Called by Firebase when the server accepts or rejects the write. */
+    inner class SubmitCompleteListener(private val submitListener: SubmitListener) :
+        OnCompleteListener<Void> {
+
+        override fun onComplete(task: Task<Void>) {
+            if (task.isSuccessful) {
+                submitListener.onSubmitFinished(SUBMIT_SUCCESS)
+            } else {
+                submitListener.onSubmitFinished(SUBMIT_FAILED)
+            }
+        }
+    }
+
+    // ---------------- Telling the current screen about changes ----------------
+
+    /** Called by an Activity in onResume so it is told when data changes. */
+    fun setDataListener(listener: DataListener) {
+        dataListener = listener
+    }
+
+    /**
+     * Called by an Activity in onPause. Forgetting the Activity here means the
+     * Model never keeps a closed screen in memory (no memory leak).
+     */
+    fun removeDataListener(listener: DataListener) {
+        if (dataListener == listener) {
+            dataListener = null
+        }
+    }
+
+    private fun notifyDataChanged() {
+        val listener: DataListener? = dataListener
+        if (listener != null) {
+            listener.onDataChanged()
+        }
+    }
+
+    /** One of the STATUS_ constants, used by screens to show a status banner. */
+    fun getStatus(): Int {
+        if (errorMessage != "") {
+            return STATUS_ERROR
+        } else if (!reportsLoaded) {
+            return STATUS_LOADING
+        } else if (!connected) {
+            return STATUS_OFFLINE
+        } else {
+            return STATUS_READY
+        }
+    }
+
+    fun getErrorMessage(): String {
+        return errorMessage
     }
 
     companion object {
@@ -351,6 +642,25 @@ class TerpQueueModel {
         const val HIGH_THRESHOLD: Int = 70
 
         const val ONE_HOUR_MILLIS: Long = 60 * 60 * 1000L
+        const val MAX_COMMENT_LENGTH: Int = 200
+
+        // Firebase. The URL is written here because our google-services.json
+        // was downloaded before the database was created, so it does not contain it.
+        const val DATABASE_URL: String = "https://terpqueue-91c3e-default-rtdb.firebaseio.com"
+        const val REPORTS_PATH: String = "reports"
+
+        // Results passed to SubmitListener.onSubmitFinished()
+        const val SUBMIT_SUCCESS: Int = 0
+        const val SUBMIT_FAILED: Int = 1
+        const val SUBMIT_OFFLINE: Int = 2
+        const val SUBMIT_NOT_SIGNED_IN: Int = 3
+        const val SUBMIT_INVALID: Int = 4
+
+        // Values returned by getStatus()
+        const val STATUS_READY: Int = 0
+        const val STATUS_LOADING: Int = 1
+        const val STATUS_OFFLINE: Int = 2
+        const val STATUS_ERROR: Int = 3
 
         // SharedPreferences file name and keys
         const val PREFERENCES_NAME: String = "terpqueue_settings"

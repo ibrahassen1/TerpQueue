@@ -28,12 +28,13 @@ import com.example.terpqueue.model.TerpQueueModel
  * Shows every campus location with its current crowd level and lets the user
  * filter by category, open a location, or open Settings.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
     private lateinit var model: TerpQueueModel
 
     private lateinit var locationList: LinearLayout
     private lateinit var emptyText: TextView
+    private lateinit var statusBanner: TextView
     private lateinit var filterGroup: RadioGroup
     private lateinit var filterGyms: RadioButton
     private lateinit var filterLibraries: RadioButton
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity() {
 
         locationList = findViewById(R.id.locationList)
         emptyText = findViewById(R.id.emptyText)
+        statusBanner = findViewById(R.id.statusBanner)
         filterGroup = findViewById(R.id.filterGroup)
         filterGyms = findViewById(R.id.filterGyms)
         filterLibraries = findViewById(R.id.filterLibraries)
@@ -80,11 +82,24 @@ class MainActivity : AppCompatActivity() {
     /**
      * onResume runs every time this screen becomes visible again, e.g. after
      * returning from Settings or after a report was submitted. Refreshing here
-     * keeps the list up to date.
+     * keeps the list up to date. We also ask the Model to tell us about new
+     * Firebase data while this screen is visible.
      */
     override fun onResume() {
         super.onResume()
+        model.setDataListener(this)
         updateFilterButtons()
+        showLocations()
+    }
+
+    /** Stop listening when the screen is hidden, so the Model does not keep this Activity. */
+    override fun onPause() {
+        super.onPause()
+        model.removeDataListener(this)
+    }
+
+    /** Called by the Model when reports change in Firebase or the connection changes. */
+    override fun onDataChanged() {
         showLocations()
     }
 
@@ -145,8 +160,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Rebuilds the list of location cards from the Model. */
     private fun showLocations() {
+        updateStatusBanner(statusBanner, model)
         locationList.removeAllViews()
-        val currentTime: Long = System.currentTimeMillis()
+        val currentTime: Long = model.getCurrentTime()
         val locationsToShow: ArrayList<CampusLocation> = model.getLocationsToDisplay(selectedFilter)
 
         if (locationsToShow.size == 0) {
@@ -230,16 +246,34 @@ class MainActivity : AppCompatActivity() {
          * calls this in onCreate, so it works no matter which screen Android
          * opens first. applicationContext is used because it lives as long as
          * the app (an Activity's context would be destroyed with the Activity).
+         * connectToFirebase() only does work that has not been done yet, so
+         * calling it each time also retries after an earlier error.
          */
         fun getModel(context: Context): TerpQueueModel {
             var currentModel: TerpQueueModel? = sharedModel
             if (currentModel == null) {
                 currentModel = TerpQueueModel(context.applicationContext)
-                // TEMPORARY sample data until Firebase is connected
-                currentModel.loadSampleReports(System.currentTimeMillis())
                 sharedModel = currentModel
             }
+            currentModel.connectToFirebase()
             return currentModel
+        }
+
+        /** Shows a banner while loading, while offline, or after an error. */
+        fun updateStatusBanner(banner: TextView, model: TerpQueueModel) {
+            val status: Int = model.getStatus()
+            if (status == TerpQueueModel.STATUS_LOADING) {
+                banner.setText(R.string.status_loading)
+                banner.visibility = View.VISIBLE
+            } else if (status == TerpQueueModel.STATUS_OFFLINE) {
+                banner.setText(R.string.status_offline)
+                banner.visibility = View.VISIBLE
+            } else if (status == TerpQueueModel.STATUS_ERROR) {
+                banner.text = model.getErrorMessage()
+                banner.visibility = View.VISIBLE
+            } else {
+                banner.visibility = View.GONE
+            }
         }
 
         /** Green for Low, amber for Moderate, red for High, gray for no data. */

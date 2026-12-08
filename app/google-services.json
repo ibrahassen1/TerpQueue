@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1080417207301",
+    "project_id": "terpqueue-91c3e",
+    "storage_bucket": "terpqueue-91c3e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080417207301:android:26184763b009593c2bc86c",
+        "android_client_info": {
+          "package_name": "com.example.terpqueue"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgnuwSzUBQ7mtPIW2qi1ADQaB8WkQPNXA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

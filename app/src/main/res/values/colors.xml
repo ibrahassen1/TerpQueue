@@ -17,6 +17,9 @@
     <color name="outline">#D4D4D8</color>
     <color name="progress_track">#ECECEF</color>
 
+    <color name="banner_background">#FFF4E0</color>
+    <color name="banner_text">#8A5300</color>
+
     <!-- Crowd levels -->
     <color name="crowd_low">#2E9E5B</color>
     <color name="crowd_moderate">#E39A0B</color>

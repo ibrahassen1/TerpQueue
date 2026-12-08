@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "reports": {
+      ".read": "auth != null",
+
+      "$locationId": {
+        "$reportId": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+
+          ".validate": "newData.hasChildren(['locationId', 'crowdLevel', 'comment', 'timestamp', 'userId']) && $locationId.matches(/^(eppley|ritchie|mckeldin|stem|stamp|esj)$/)",
+
+          "locationId": {
+            ".validate": "newData.isString() && newData.val() === $locationId"
+          },
+          "crowdLevel": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0"
+          },
+          "comment": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "userId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

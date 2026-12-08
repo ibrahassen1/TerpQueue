@@ -44,8 +44,16 @@
     <string name="comment_label">Comment (optional)</string>
     <string name="comment_hint">Lines, open seats, noise level…</string>
     <string name="submit_report">Submit report</string>
+    <string name="submitting">Submitting…</string>
     <string name="report_submitted">Thanks! Your report was submitted.</string>
     <string name="report_failed">Could not submit report. Please try again.</string>
+    <string name="report_offline">You are offline. Connect to the internet and try again.</string>
+    <string name="report_not_signed_in">Still connecting to TerpQueue. Please try again in a moment.</string>
+    <string name="report_invalid">This report is not valid.</string>
+
+    <!-- Connection status banner -->
+    <string name="status_loading">Loading live reports…</string>
+    <string name="status_offline">You are offline. Showing the last reports received.</string>
 
     <!-- Settings screen -->
     <string name="preferred_category">Preferred category</string>

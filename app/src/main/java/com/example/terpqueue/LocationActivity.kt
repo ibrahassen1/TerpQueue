@@ -23,7 +23,7 @@ import com.example.terpqueue.model.TerpQueueModel
  * Controller for one location's details: description, crowd estimate,
  * recent reports, and buttons to report or get directions.
  */
-class LocationActivity : AppCompatActivity() {
+class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
     private lateinit var model: TerpQueueModel
     private lateinit var location: CampusLocation
@@ -34,6 +34,7 @@ class LocationActivity : AppCompatActivity() {
     private lateinit var estimateDetailText: TextView
     private lateinit var reportList: LinearLayout
     private lateinit var noReportsText: TextView
+    private lateinit var statusBanner: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +62,7 @@ class LocationActivity : AppCompatActivity() {
         estimateDetailText = findViewById(R.id.estimateDetailText)
         reportList = findViewById(R.id.reportList)
         noReportsText = findViewById(R.id.noReportsText)
+        statusBanner = findViewById(R.id.statusBanner)
 
         val nameText: TextView = findViewById(R.id.nameText)
         val categoryText: TextView = findViewById(R.id.categoryText)
@@ -86,7 +88,24 @@ class LocationActivity : AppCompatActivity() {
     /** Refresh every time we come back, e.g. right after submitting a report. */
     override fun onResume() {
         super.onResume()
-        val currentTime: Long = System.currentTimeMillis()
+        model.setDataListener(this)
+        updateView()
+    }
+
+    /** Stop listening when the screen is hidden, so the Model does not keep this Activity. */
+    override fun onPause() {
+        super.onPause()
+        model.removeDataListener(this)
+    }
+
+    /** Called by the Model when reports change in Firebase (e.g. another phone reported). */
+    override fun onDataChanged() {
+        updateView()
+    }
+
+    private fun updateView() {
+        val currentTime: Long = model.getCurrentTime()
+        MainActivity.updateStatusBanner(statusBanner, model)
         showCrowdEstimate(currentTime)
         showRecentReports(currentTime)
     }

@@ -28,6 +28,7 @@ class ReportActivity : AppCompatActivity() {
     private lateinit var levelPercentText: TextView
     private lateinit var levelLabelText: TextView
     private lateinit var commentEditText: EditText
+    private lateinit var submitButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +60,7 @@ class ReportActivity : AppCompatActivity() {
         val backButton: ImageButton = findViewById(R.id.backButton)
         backButton.setOnClickListener { finish() }
 
-        val submitButton: Button = findViewById(R.id.submitButton)
+        submitButton = findViewById(R.id.submitButton)
         submitButton.setOnClickListener(SubmitHandler())
 
         crowdSeekBar.setOnSeekBarChangeListener(CrowdLevelListener())
@@ -108,14 +109,45 @@ class ReportActivity : AppCompatActivity() {
     private fun submitReport() {
         val level: Int = crowdSeekBar.progress
         val comment: String = commentEditText.text.toString()
-        val currentTime: Long = System.currentTimeMillis()
 
-        val saved: Boolean = model.addReport(locationId, level, comment, currentTime)
-        if (saved) {
-            Toast.makeText(this, R.string.report_submitted, Toast.LENGTH_SHORT).show()
-            finish() // Go back to LocationActivity, which refreshes in onResume
-        } else {
-            Toast.makeText(this, R.string.report_failed, Toast.LENGTH_SHORT).show()
+        // Disable the button so the report cannot be sent twice while we wait
+        submitButton.isEnabled = false
+        submitButton.setText(R.string.submitting)
+
+        model.submitReport(locationId, level, comment, SubmitResultHandler())
+    }
+
+    /**
+     * Called by the Model when Firebase has accepted or rejected the report
+     * (or right away if we are offline). We only say "submitted" on success.
+     */
+    inner class SubmitResultHandler : TerpQueueModel.SubmitListener {
+
+        override fun onSubmitFinished(result: Int) {
+            // The user may have left this screen while we were waiting
+            if (isFinishing || isDestroyed) {
+                return
+            }
+
+            if (result == TerpQueueModel.SUBMIT_SUCCESS) {
+                Toast.makeText(this@ReportActivity, R.string.report_submitted, Toast.LENGTH_SHORT).show()
+                finish() // Go back to LocationActivity, which already shows the new report
+                return
+            }
+
+            var messageId: Int = R.string.report_failed
+            if (result == TerpQueueModel.SUBMIT_OFFLINE) {
+                messageId = R.string.report_offline
+            } else if (result == TerpQueueModel.SUBMIT_NOT_SIGNED_IN) {
+                messageId = R.string.report_not_signed_in
+            } else if (result == TerpQueueModel.SUBMIT_INVALID) {
+                messageId = R.string.report_invalid
+            }
+            Toast.makeText(this@ReportActivity, messageId, Toast.LENGTH_LONG).show()
+
+            // Let the user try again
+            submitButton.isEnabled = true
+            submitButton.setText(R.string.submit_report)
         }
     }
 }

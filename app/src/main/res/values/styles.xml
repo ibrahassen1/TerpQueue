@@ -48,6 +48,20 @@
         <item name="android:letterSpacing">0.06</item>
     </style>
 
+    <!-- Status banner (loading / offline / error) -->
+    <style name="TerpQueue.Banner" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_banner</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColor">@color/banner_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
     <!-- Crowd level bar -->
     <style name="TerpQueue.CrowdProgressBar" parent="Widget.AppCompat.ProgressBar.Horizontal">
         <item name="android:progressDrawable">@drawable/crowd_progress</item>

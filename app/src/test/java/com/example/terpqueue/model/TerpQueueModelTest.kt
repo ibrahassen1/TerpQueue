@@ -78,6 +78,13 @@ class TerpQueueModelTest {
     }
 
     @Test
+    fun reportSlightlyAheadOfPhoneClockIsCounted() {
+        // The server's clock can be a little ahead of the phone's clock
+        model.addReport("stamp", 60, "", now + 500)
+        assertEquals(60, model.getAverageCrowdLevel("stamp", now))
+    }
+
+    @Test
     fun recentReportsAreNewestFirst() {
         // Added out of order on purpose
         model.addReport("esj", 10, "middle", now - 30 * minute)
@@ -185,11 +192,53 @@ class TerpQueueModelTest {
         assertEquals(6, restartedModel.getLocationsToDisplay(TerpQueueModel.FILTER_ALL).size)
     }
 
+    // ---------- Submitting (Firebase is not connected in unit tests) ----------
+
+    /** Remembers the result the Model reports, so the test can check it. */
+    class FakeSubmitListener : TerpQueueModel.SubmitListener {
+        var result: Int = -1
+
+        override fun onSubmitFinished(result: Int) {
+            this.result = result
+        }
+    }
+
     @Test
-    fun sampleReportsShowBothStates() {
-        model.loadSampleReports(now)
-        assertEquals(3, model.getRecentReports("eppley", now).size)
-        // Ritchie only has a 2-hour-old report, so it should show "No recent reports"
-        assertEquals(TerpQueueModel.NO_REPORTS, model.getAverageCrowdLevel("ritchie", now))
+    fun invalidSubmissionsAreRejectedBeforeSending() {
+        val listener: FakeSubmitListener = FakeSubmitListener()
+
+        model.submitReport("not-a-real-id", 50, "", listener)
+        assertEquals(TerpQueueModel.SUBMIT_INVALID, listener.result)
+
+        model.submitReport("eppley", 101, "", listener)
+        assertEquals(TerpQueueModel.SUBMIT_INVALID, listener.result)
+
+        var longComment: String = ""
+        for (i in 1..201) {
+            longComment += "a"
+        }
+        model.submitReport("eppley", 50, longComment, listener)
+        assertEquals(TerpQueueModel.SUBMIT_INVALID, listener.result)
+    }
+
+    @Test
+    fun submittingWithoutFirebaseFailsAndSavesNothing() {
+        val listener: FakeSubmitListener = FakeSubmitListener()
+        model.submitReport("eppley", 50, "", listener)
+
+        assertEquals(TerpQueueModel.SUBMIT_NOT_SIGNED_IN, listener.result)
+        assertEquals(TerpQueueModel.NO_REPORTS, model.getAverageCrowdLevel("eppley", now))
+    }
+
+    @Test
+    fun statusIsLoadingBeforeFirstData() {
+        assertEquals(TerpQueueModel.STATUS_LOADING, model.getStatus())
+    }
+
+    @Test
+    fun noReportsAtStart() {
+        for (location in model.getAllLocations()) {
+            assertEquals(TerpQueueModel.NO_REPORTS, model.getAverageCrowdLevel(location.id, now))
+        }
     }
 }
