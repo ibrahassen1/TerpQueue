@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">TerpQueue</string>
 
-    <!-- Main screen -->
     <string name="main_subtitle">Live crowd levels across campus</string>
     <string name="settings">Settings</string>
     <string name="filter_all">All</string>
@@ -11,7 +10,6 @@
     <string name="no_locations">No locations to show. Turn on a category in Settings.</string>
     <string name="favorite">Favorite</string>
 
-    <!-- Crowd levels -->
     <string name="no_recent_reports">No recent reports</string>
     <string name="no_level">--</string>
     <string name="percent_format">%1$d%%</string>
@@ -25,7 +23,6 @@
         <item quantity="other">Based on %d reports from the last hour</item>
     </plurals>
 
-    <!-- Location screen -->
     <string name="back">Back</string>
     <string name="location_title">Location</string>
     <string name="crowd_estimate">Crowd estimate</string>
@@ -37,7 +34,6 @@
     <string name="minutes_ago">%d min ago</string>
     <string name="no_maps_app">No app found to show directions.</string>
 
-    <!-- Report screen -->
     <string name="how_crowded">How crowded is it right now?</string>
     <string name="empty">Empty</string>
     <string name="packed">Packed</string>
@@ -51,11 +47,9 @@
     <string name="report_not_signed_in">Still connecting to TerpQueue. Please try again in a moment.</string>
     <string name="report_invalid">This report is not valid.</string>
 
-    <!-- Connection status banner -->
     <string name="status_loading">Loading live reports…</string>
     <string name="status_offline">You are offline. Showing the last reports received.</string>
 
-    <!-- Settings screen -->
     <string name="preferred_category">Preferred category</string>
     <string name="preferred_category_description">The home screen opens with this filter selected.</string>
     <string name="categories">Show categories</string>
@@ -63,7 +57,6 @@
     <string name="favorite_locations">Favorite locations</string>
     <string name="favorites_description">Favorites are marked with a star and listed first.</string>
 
-    <!-- Google AdMob: Google's official TEST ids (never show real ads or earn money) -->
     <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
     <string name="admob_test_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
 </resources>

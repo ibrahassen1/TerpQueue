@@ -19,6 +19,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
+import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.terpqueue.model.CampusLocation
@@ -29,11 +30,6 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 
-/**
- * Controller for the home screen.
- * Shows every campus location with its current crowd level and lets the user
- * filter by category, open a location, or open Settings.
- */
 class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
     private lateinit var model: TerpQueueModel
@@ -48,7 +44,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     private lateinit var adContainer: LinearLayout
     private lateinit var adView: AdView
 
-    // Which filter is selected: FILTER_ALL or a category name
     private var selectedFilter: String = TerpQueueModel.FILTER_ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,8 +54,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
         model = getModel(this)
 
-        // First launch: start on the preferred category from Settings.
-        // After a rotation: keep whatever filter the user had selected.
         if (savedInstanceState == null) {
             selectedFilter = model.getPreferredCategory()
         } else {
@@ -89,12 +82,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /**
-     * onResume runs every time this screen becomes visible again, e.g. after
-     * returning from Settings or after a report was submitted. Refreshing here
-     * keeps the list up to date. We also ask the Model to tell us about new
-     * Firebase data while this screen is visible.
-     */
     override fun onResume() {
         super.onResume()
         adView.resume()
@@ -103,31 +90,21 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         showLocations()
     }
 
-    /** Stop listening when the screen is hidden, so the Model does not keep this Activity. */
     override fun onPause() {
         super.onPause()
         adView.pause()
         model.removeDataListener(this)
     }
 
-    /** The ad must be destroyed with the Activity so it stops using memory and network. */
     override fun onDestroy() {
         adView.destroy()
         super.onDestroy()
     }
 
-    // ---------------- Google AdMob test banner ----------------
-
-    /**
-     * Starts the Mobile Ads SDK and requests a test banner. The ad stays hidden
-     * until it has loaded, so a failure (e.g. offline) just leaves no ad.
-     */
     private fun loadBannerAd() {
         adContainer = findViewById(R.id.adContainer)
         adView = findViewById(R.id.adView)
 
-        // Google recommends starting the SDK on a background thread because it
-        // does slow setup work. It only needs to happen once per app launch.
         if (!adsStarted) {
             adsStarted = true
             val adsThread: Thread = Thread(AdsStarter(applicationContext))
@@ -139,7 +116,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         adView.loadAd(request)
     }
 
-    /** Runs on the background thread. */
     class AdsStarter(private val context: Context) : Runnable {
 
         override fun run() {
@@ -147,7 +123,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /** AdListener is an abstract class: we override only the methods we need. */
     inner class BannerListener : AdListener() {
 
         override fun onAdLoaded() {
@@ -155,24 +130,20 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
 
         override fun onAdFailedToLoad(error: LoadAdError) {
-            // No ad (offline, no fill, ...). Keep the space hidden; the app works the same.
             adContainer.visibility = View.GONE
             Log.w("TerpQueue", "Banner ad failed to load: " + error.message)
         }
     }
 
-    /** Called by the Model when reports change in Firebase or the connection changes. */
     override fun onDataChanged() {
         showLocations()
     }
 
-    /** Saves the selected filter so it is not lost when the phone is rotated. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SELECTED_FILTER, selectedFilter)
     }
 
-    /** Called when the user taps one of the filter buttons. */
     inner class FilterListener : RadioGroup.OnCheckedChangeListener {
 
         override fun onCheckedChanged(group: RadioGroup, checkedId: Int) {
@@ -189,13 +160,11 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /** Hides filters for categories turned off in Settings and checks the right one. */
     private fun updateFilterButtons() {
         setFilterVisible(filterGyms, TerpQueueModel.CATEGORY_GYMS)
         setFilterVisible(filterLibraries, TerpQueueModel.CATEGORY_LIBRARIES)
         setFilterVisible(filterPublicSpaces, TerpQueueModel.CATEGORY_PUBLIC_SPACES)
 
-        // If the selected category is turned off, go back to "All"
         if (selectedFilter != TerpQueueModel.FILTER_ALL
             && !model.isCategoryEnabled(selectedFilter)
         ) {
@@ -221,7 +190,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /** Rebuilds the list of location cards from the Model. */
     private fun showLocations() {
         updateStatusBanner(statusBanner, model)
         locationList.removeAllViews()
@@ -235,7 +203,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
 
         for (location in locationsToShow) {
-            // Create a new card View from item_location.xml
             val card: View = layoutInflater.inflate(R.layout.item_location, locationList, false)
             fillLocationCard(card, location, currentTime)
             card.setOnClickListener { openLocation(location.id) }
@@ -281,7 +248,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /** Opens the details screen and passes the location id inside the Intent. */
     private fun openLocation(locationId: String) {
         val locationIntent: Intent = Intent(this, LocationActivity::class.java)
         locationIntent.putExtra(EXTRA_LOCATION_ID, locationId)
@@ -289,32 +255,17 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     }
 
     companion object {
-        /** Key used to pass a location id between Activities in an Intent. */
         const val EXTRA_LOCATION_ID: String = "com.example.terpqueue.LOCATION_ID"
 
         private const val KEY_SELECTED_FILTER: String = "selected_filter"
 
-        // MobileAds.initialize() should only run once while the app is open
         private var adsStarted: Boolean = false
 
-        /**
-         * Our app always has a light background, so the status bar and
-         * navigation bar icons should always be dark (even in dark mode).
-         */
         val LIGHT_SYSTEM_BARS: SystemBarStyle =
             SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
 
-        // The single Model shared by all Activities (null until first needed)
         private var sharedModel: TerpQueueModel? = null
 
-        /**
-         * Returns the shared Model, creating it the first time. Every Activity
-         * calls this in onCreate, so it works no matter which screen Android
-         * opens first. applicationContext is used because it lives as long as
-         * the app (an Activity's context would be destroyed with the Activity).
-         * connectToFirebase() only does work that has not been done yet, so
-         * calling it each time also retries after an earlier error.
-         */
         fun getModel(context: Context): TerpQueueModel {
             var currentModel: TerpQueueModel? = sharedModel
             if (currentModel == null) {
@@ -325,7 +276,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
             return currentModel
         }
 
-        /** Shows a banner while loading, while offline, or after an error. */
         fun updateStatusBanner(banner: TextView, model: TerpQueueModel) {
             val status: Int = model.getStatus()
             if (status == TerpQueueModel.STATUS_LOADING) {
@@ -342,7 +292,6 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
             }
         }
 
-        /** Green for Low, amber for Moderate, red for High, gray for no data. */
         fun getCrowdColorId(crowdLevel: Int): Int {
             if (crowdLevel == TerpQueueModel.NO_REPORTS) {
                 return R.color.crowd_none
@@ -355,21 +304,18 @@ class MainActivity : AppCompatActivity(), TerpQueueModel.DataListener {
             }
         }
 
-        /**
-         * Edge-to-edge: the app draws behind the status and navigation bars.
-         * This adds padding equal to the bar sizes so content is not hidden
-         * underneath them. The keyboard (ime) height is included too, so a
-         * screen with a text box can scroll it above the keyboard.
-         * Shared by all four Activities.
-         */
         fun applySystemBarPadding(rootView: View) {
-            ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
-                val bars: Insets = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
-                )
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insets
-            }
+            ViewCompat.setOnApplyWindowInsetsListener(rootView, SystemBarPaddingListener())
+        }
+    }
+
+    class SystemBarPaddingListener : OnApplyWindowInsetsListener {
+
+        override fun onApplyWindowInsets(view: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+            val types: Int = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            val bars: Insets = insets.getInsets(types)
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            return insets
         }
     }
 }

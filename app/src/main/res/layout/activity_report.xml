@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Report screen: SeekBar for the crowd level plus an optional comment. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -8,7 +7,6 @@
     android:orientation="vertical"
     tools:context=".ReportActivity">
 
-    <!-- Top bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -52,7 +50,6 @@
                 android:layout_height="wrap_content"
                 tools:text="McKeldin Library" />
 
-            <!-- Crowd level card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,7 +121,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Optional comment -->
             <TextView
                 style="@style/TerpQueue.Text.Section"
                 android:layout_width="wrap_content"

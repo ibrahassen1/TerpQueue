@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings: preferred category, which categories to show, and favorite locations. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -8,7 +7,6 @@
     android:orientation="vertical"
     tools:context=".SettingsActivity">
 
-    <!-- Top bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -45,7 +43,6 @@
             android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
-            <!-- Preferred category -->
             <TextView
                 style="@style/TerpQueue.Text.Section"
                 android:layout_width="wrap_content"
@@ -92,7 +89,6 @@
                     android:text="@string/filter_public_spaces" />
             </RadioGroup>
 
-            <!-- Show categories -->
             <TextView
                 style="@style/TerpQueue.Text.Section"
                 android:layout_width="wrap_content"
@@ -134,7 +130,6 @@
                     android:text="@string/filter_public_spaces" />
             </LinearLayout>
 
-            <!-- Favorite locations -->
             <TextView
                 style="@style/TerpQueue.Text.Section"
                 android:layout_width="wrap_content"
@@ -149,7 +144,6 @@
                 android:layout_marginTop="4dp"
                 android:text="@string/favorites_description" />
 
-            <!-- One CheckBox per location is added in SettingsActivity -->
             <LinearLayout
                 android:id="@+id/favoriteList"
                 android:layout_width="match_parent"

@@ -1,6 +1,4 @@
 <resources>
-    <!-- Light AppCompat theme with UMD red as the main color.
-         colorAccent tints CheckBoxes, RadioButtons, EditText cursors, and the SeekBar thumb. -->
     <style name="Base.Theme.TerpQueue" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/umd_red</item>
         <item name="colorPrimaryDark">@color/umd_red_dark</item>

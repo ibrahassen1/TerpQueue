@@ -2,14 +2,6 @@ package com.example.terpqueue.model
 
 import android.content.SharedPreferences
 
-/**
- * TEST ONLY: a simple in-memory SharedPreferences.
- *
- * Unit tests run on the computer, not on a phone, so the real Android
- * SharedPreferences is not available. SharedPreferences is an interface, so
- * we can write our own version that stores values in a HashMap.
- * Only the methods our Model uses do real work.
- */
 class FakeSharedPreferences : SharedPreferences {
 
     val values: HashMap<String, Any?> = HashMap()
@@ -68,7 +60,6 @@ class FakeSharedPreferences : SharedPreferences {
     ) {
     }
 
-    /** Collects changes and copies them into the HashMap on apply() or commit(). */
     inner class FakeEditor : SharedPreferences.Editor {
 
         private val changes: HashMap<String, Any?> = HashMap()

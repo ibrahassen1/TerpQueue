@@ -12,7 +12,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TerpQueue">
 
-        <!-- AdMob application id (Google's official TEST id) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />

@@ -19,10 +19,6 @@ import com.example.terpqueue.model.CampusLocation
 import com.example.terpqueue.model.CrowdReport
 import com.example.terpqueue.model.TerpQueueModel
 
-/**
- * Controller for one location's details: description, crowd estimate,
- * recent reports, and buttons to report or get directions.
- */
 class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
     private lateinit var model: TerpQueueModel
@@ -44,14 +40,13 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
 
         model = MainActivity.getModel(this)
 
-        // Read the location id that MainActivity put in the Intent
         val locationId: String? = intent.getStringExtra(MainActivity.EXTRA_LOCATION_ID)
         var foundLocation: CampusLocation? = null
         if (locationId != null) {
             foundLocation = model.getLocation(locationId)
         }
         if (foundLocation == null) {
-            finish() // Should not happen, but never show a screen with no data
+            finish()
             return
         }
         location = foundLocation
@@ -85,20 +80,17 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         directionsButton.setOnClickListener { openDirections() }
     }
 
-    /** Refresh every time we come back, e.g. right after submitting a report. */
     override fun onResume() {
         super.onResume()
         model.setDataListener(this)
         updateView()
     }
 
-    /** Stop listening when the screen is hidden, so the Model does not keep this Activity. */
     override fun onPause() {
         super.onPause()
         model.removeDataListener(this)
     }
 
-    /** Called by the Model when reports change in Firebase (e.g. another phone reported). */
     override fun onDataChanged() {
         updateView()
     }
@@ -175,18 +167,6 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
         }
     }
 
-    /**
-     * Opens walking directions to this location.
-     *
-     * The address is a Google Maps "directions URL". The destination is the
-     * building's full name plus the campus, encoded so spaces are safe in a URL. Both the Google Maps app
-     * and any web browser understand it, so we can use the same Uri twice:
-     *  1. First we try the Maps app, by calling setPackage() so ONLY that app
-     *     can open the Intent.
-     *  2. If Maps is not installed, startActivity throws
-     *     ActivityNotFoundException. We catch it and send the same Uri without
-     *     a package, so Android opens it in a web browser instead.
-     */
     private fun openDirections() {
         val destination: String = location.mapsName + ", University of Maryland, College Park, MD"
         val directionsAddress: String = "https://www.google.com/maps/dir/?api=1" +
@@ -199,7 +179,6 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
             startActivity(mapsIntent)
             return
         } catch (e: ActivityNotFoundException) {
-            // Google Maps is not installed. Try a web browser below.
         }
 
         val browserIntent: Intent = Intent(Intent.ACTION_VIEW, directionsUri)
@@ -211,6 +190,6 @@ class LocationActivity : AppCompatActivity(), TerpQueueModel.DataListener {
     }
 
     companion object {
-        const val GOOGLE_MAPS_PACKAGE: String = "com.google.android.apps.maps"
+        private const val GOOGLE_MAPS_PACKAGE: String = "com.google.android.apps.maps"
     }
 }

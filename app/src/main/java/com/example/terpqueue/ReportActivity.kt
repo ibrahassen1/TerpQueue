@@ -15,10 +15,6 @@ import androidx.core.content.ContextCompat
 import com.example.terpqueue.model.CampusLocation
 import com.example.terpqueue.model.TerpQueueModel
 
-/**
- * Controller for submitting a crowd report.
- * The user picks a level with a SeekBar (0-100) and can add a comment.
- */
 class ReportActivity : AppCompatActivity() {
 
     private lateinit var model: TerpQueueModel
@@ -65,14 +61,9 @@ class ReportActivity : AppCompatActivity() {
 
         crowdSeekBar.setOnSeekBarChangeListener(CrowdLevelListener())
 
-        // Show the starting value (Android restores the SeekBar position after rotation)
         updateLevelDisplay(crowdSeekBar.progress)
     }
 
-    /**
-     * SeekBar listener: every time the user drags the bar, update the
-     * percentage, the Low/Moderate/High label, and the colors.
-     */
     inner class CrowdLevelListener : SeekBar.OnSeekBarChangeListener {
 
         override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -80,15 +71,12 @@ class ReportActivity : AppCompatActivity() {
         }
 
         override fun onStartTrackingTouch(seekBar: SeekBar) {
-            // Not needed
         }
 
         override fun onStopTrackingTouch(seekBar: SeekBar) {
-            // Not needed
         }
     }
 
-    /** Submit button listener. */
     inner class SubmitHandler : View.OnClickListener {
 
         override fun onClick(view: View) {
@@ -110,28 +98,22 @@ class ReportActivity : AppCompatActivity() {
         val level: Int = crowdSeekBar.progress
         val comment: String = commentEditText.text.toString()
 
-        // Disable the button so the report cannot be sent twice while we wait
         submitButton.isEnabled = false
         submitButton.setText(R.string.submitting)
 
         model.submitReport(locationId, level, comment, SubmitResultHandler())
     }
 
-    /**
-     * Called by the Model when Firebase has accepted or rejected the report
-     * (or right away if we are offline). We only say "submitted" on success.
-     */
     inner class SubmitResultHandler : TerpQueueModel.SubmitListener {
 
         override fun onSubmitFinished(result: Int) {
-            // The user may have left this screen while we were waiting
             if (isFinishing || isDestroyed) {
                 return
             }
 
             if (result == TerpQueueModel.SUBMIT_SUCCESS) {
                 Toast.makeText(this@ReportActivity, R.string.report_submitted, Toast.LENGTH_SHORT).show()
-                finish() // Go back to LocationActivity, which already shows the new report
+                finish()
                 return
             }
 
@@ -145,7 +127,6 @@ class ReportActivity : AppCompatActivity() {
             }
             Toast.makeText(this@ReportActivity, messageId, Toast.LENGTH_LONG).show()
 
-            // Let the user try again
             submitButton.isEnabled = true
             submitButton.setText(R.string.submit_report)
         }
